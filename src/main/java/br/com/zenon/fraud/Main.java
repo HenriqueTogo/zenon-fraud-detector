@@ -1,10 +1,13 @@
 package br.com.zenon.fraud;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 
 public class Main {
 
     static void main() {
+
+        int readQuantity = 10;
 
         Transaction firstTransaction = new Transaction(
                 1L, TransactionType.PAYMENT, new BigDecimal("9839.64"),
@@ -20,9 +23,18 @@ public class Main {
                 true, false
         );
 
+        IO.println("Printing example transactions:");
         IO.println(firstTransaction);
         IO.println(secondTransaction);
 
+
+        TransactionIngestor transactionIngestor = new TransactionIngestor("PS_20174392719_1491204439457_log.csv");
+        try {
+            IO.println("Printing the first " + readQuantity + " transactions:");
+            transactionIngestor.getTheFirstNTransactions(readQuantity).forEach(IO::println);
+        } catch (IOException e) {
+            IO.println("Error while reading the file: " + e.getMessage());
+        }
     }
 
 }
