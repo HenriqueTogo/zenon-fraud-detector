@@ -2,6 +2,7 @@ package br.com.zenon.fraud;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.List;
 
 public class Main {
 
@@ -35,6 +36,19 @@ public class Main {
         } catch (IOException e) {
             IO.println("Error while reading the file: " + e.getMessage());
         }
+
+        TransactionIngestor transactionIngestorBadData = new TransactionIngestor("paysim_with_bad_data.csv");
+
+        try {
+            IO.println("----------------");
+            List<Transaction> transactionList = transactionIngestorBadData.getTheFirstNTransactions(Integer.MAX_VALUE);
+            transactionList.forEach(IO::println);
+
+            IO.println(transactionList.size());
+        } catch (IOException e) {
+            IO.println("Error while reading the file: " + e.getMessage());
+        }
+
     }
 
 }
