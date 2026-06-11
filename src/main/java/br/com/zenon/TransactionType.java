@@ -1,4 +1,4 @@
-package br.com.zenon.fraud;
+package br.com.zenon;
 
 public enum TransactionType {
     CASH_IN,

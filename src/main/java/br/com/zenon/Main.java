@@ -1,4 +1,4 @@
-package br.com.zenon.fraud;
+package br.com.zenon;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -48,6 +48,31 @@ public class Main {
         } catch (IOException e) {
             IO.println("Error while reading the file: " + e.getMessage());
         }
+
+        try {
+            List<Transaction> fraudulentTransactions = FraudAnalyzer.fraudulentTransactions();
+            IO.println("1. Total de Fraudes: " + fraudulentTransactions.size());
+
+            IO.println("2. Top 3 Fraudes de Maior Valor:");
+            FraudAnalyzer.topThreeFraudsAmount()
+                    .stream()
+                    .map(BigDecimal::toPlainString)
+                    .forEach(IO::println);
+
+            IO.println("3. Clientes Suspeitos:");
+            FraudAnalyzer.topFiveSuspectsOriginNames()
+                    .forEach(IO::println);
+
+            IO.println("4. Prejuízo Total: " + FraudAnalyzer.totalLosses());
+
+            IO.println("5. Fraudes por Tipo: ");
+            FraudAnalyzer.fraudCountByType()
+                    .forEach((type, count) -> IO.println(type + ": " + count));
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
 
     }
 

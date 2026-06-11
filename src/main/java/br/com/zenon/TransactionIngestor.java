@@ -1,4 +1,4 @@
-package br.com.zenon.fraud;
+package br.com.zenon;
 
 import java.io.BufferedReader;
 import java.io.IOException;
