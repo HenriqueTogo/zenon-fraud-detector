@@ -43,35 +43,38 @@ public class Main {
             IO.println("----------------");
             List<Transaction> transactionList = transactionIngestorBadData.getTheFirstNTransactions(Integer.MAX_VALUE);
             transactionList.forEach(IO::println);
-
             IO.println(transactionList.size());
         } catch (IOException e) {
             IO.println("Error while reading the file: " + e.getMessage());
         }
 
+        List<Transaction> first50ThousandTransactions;
         try {
-            List<Transaction> fraudulentTransactions = FraudAnalyzer.fraudulentTransactions();
-            IO.println("1. Total de Fraudes: " + fraudulentTransactions.size());
-
-            IO.println("2. Top 3 Fraudes de Maior Valor:");
-            FraudAnalyzer.topThreeFraudsAmount()
-                    .stream()
-                    .map(BigDecimal::toPlainString)
-                    .forEach(IO::println);
-
-            IO.println("3. Clientes Suspeitos:");
-            FraudAnalyzer.topFiveSuspectsOriginNames()
-                    .forEach(IO::println);
-
-            IO.println("4. Prejuízo Total: " + FraudAnalyzer.totalLosses());
-
-            IO.println("5. Fraudes por Tipo: ");
-            FraudAnalyzer.fraudCountByType()
-                    .forEach((type, count) -> IO.println(type + ": " + count));
-
+            first50ThousandTransactions = transactionIngestor.getTheFirstNTransactions(50_000);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
+        FraudAnalyzer fraudAnalyzer = new FraudAnalyzer(first50ThousandTransactions);
+
+        List<Transaction> fraudulentTransactions = fraudAnalyzer.fraudulentTransactions();
+        IO.println("1. Total de Fraudes: " + fraudulentTransactions.size());
+
+        IO.println("2. Top 3 Fraudes de Maior Valor:");
+        fraudAnalyzer.topThreeFraudsAmount()
+                .stream()
+                .map(BigDecimal::toPlainString)
+                .forEach(IO::println);
+
+        IO.println("3. Clientes Suspeitos:");
+        fraudAnalyzer.topFiveSuspectsOriginNames()
+                .forEach(IO::println);
+
+        IO.println("4. Prejuízo Total: " + fraudAnalyzer.totalLosses());
+
+        IO.println("5. Fraudes por Tipo: ");
+        fraudAnalyzer.fraudCountByType()
+                .forEach((type, count) -> IO.println(type + ": " + count));
 
 
     }
