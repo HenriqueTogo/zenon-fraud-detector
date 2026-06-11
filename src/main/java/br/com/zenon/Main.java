@@ -2,7 +2,11 @@ package br.com.zenon;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class Main {
 
@@ -40,7 +44,7 @@ public class Main {
         TransactionIngestor transactionIngestorBadData = new TransactionIngestor("paysim_with_bad_data.csv");
 
         try {
-            IO.println("----------------");
+            IO.println("------------------------------------------------");
             List<Transaction> transactionList = transactionIngestorBadData.getTheFirstNTransactions(Integer.MAX_VALUE);
             transactionList.forEach(IO::println);
             IO.println(transactionList.size());
@@ -77,6 +81,32 @@ public class Main {
                 .forEach((type, count) -> IO.println(type + ": " + count));
 
 
+        List<Transaction> first100ThousandTransactions;
+        try {
+            first100ThousandTransactions = transactionIngestor.getTheFirstNTransactions(100_000);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        IO.println("------------------------------------------------");
+
+        TransactionRepository transactionListRepository = new TransactionListRepository(first100ThousandTransactions);
+        String customer = "C1868032458";
+        long inicioList = System.nanoTime();
+        Optional<Transaction> transactionByOriginNameList = transactionListRepository.findTransactionByOriginName(customer);
+        long fimList = System.nanoTime();
+        IO.println("Tempo para busca usando List: " + (fimList - inicioList) + "ns");
+        transactionByOriginNameList.ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + customer));
+
+        Map<String, Transaction> transactionsMap = first100ThousandTransactions
+                .stream()
+                .collect(Collectors.toMap(t -> t.origin().name(), t -> t));
+        TransactionRepository transactionMapRepository = new TransactionMapRepository(transactionsMap);
+        long inicioMap = System.nanoTime();
+        Optional<Transaction> transactionByOriginNameMap = transactionMapRepository.findTransactionByOriginName(customer);
+        long fimMap = System.nanoTime();
+        IO.println("Tempo para busca usando Map: " + (fimMap - inicioMap) + "ns");
+        transactionByOriginNameMap.ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + customer));
     }
 
 }
