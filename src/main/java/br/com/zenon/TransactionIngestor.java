@@ -10,7 +10,6 @@ import java.util.Optional;
 
 public class TransactionIngestor {
 
-    private List<Transaction> transactions;
     private String fileName;
 
     public TransactionIngestor(String fileName) {
@@ -30,7 +29,7 @@ public class TransactionIngestor {
         }
     }
 
-    private Optional<Transaction> toTransaction(String fileLine) {
+    public Optional<Transaction> toTransaction(String fileLine) {
         String[] fields = fileLine.split(",");
         try {
             return Optional.of(new Transaction(
