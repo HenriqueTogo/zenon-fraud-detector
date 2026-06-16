@@ -18,4 +18,10 @@ public class TransactionListRepository implements TransactionRepository {
                 .findFirst();
     }
 
+    @Override
+    public Transaction save(Transaction transaction) {
+        transactions.add(transaction);
+        return transaction;
+    }
+
 }

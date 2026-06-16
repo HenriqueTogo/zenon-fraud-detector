@@ -1,0 +1,14 @@
+services:
+  db-mysql:
+    image: mysql:9.7.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: zenon
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-mysql-zenon:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+volumes:
+  db-mysql-zenon:
+    driver: local

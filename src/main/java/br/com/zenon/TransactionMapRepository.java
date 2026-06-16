@@ -15,4 +15,10 @@ public class TransactionMapRepository implements TransactionRepository {
         return Optional.ofNullable(transactions.get(originName));
     }
 
+    @Override
+    public Transaction save(Transaction transaction) {
+        transactions.put(transaction.origin().name(), transaction);
+        return transaction;
+    }
+
 }
