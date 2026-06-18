@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
 public class TransactionSQLRepository implements TransactionRepository {
@@ -65,7 +66,7 @@ public class TransactionSQLRepository implements TransactionRepository {
     }
 
     @Override
-    public Transaction save(Transaction transaction) {
+    public void save(Transaction transaction) {
         try {
             PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION);
             ps.setLong(1, transaction.step());
@@ -80,7 +81,33 @@ public class TransactionSQLRepository implements TransactionRepository {
             ps.setBoolean(10, transaction.isFraud());
             ps.setBoolean(11, transaction.isFlaggedFraud());
             ps.executeUpdate();
-            return transaction;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public void batchSave(List<Transaction> transactions) {
+        try {
+            conn.setAutoCommit(false);
+            PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION);
+            for (Transaction transaction : transactions) {
+                ps.setLong(1, transaction.step());
+                ps.setString(2, transaction.transactionType().toString());
+                ps.setBigDecimal(3, transaction.amount());
+                ps.setString(4, transaction.origin().name());
+                ps.setBigDecimal(5, transaction.origin().oldBalance());
+                ps.setBigDecimal(6, transaction.origin().newBalance());
+                ps.setString(7, transaction.recipient().name());
+                ps.setBigDecimal(8, transaction.recipient().oldBalance());
+                ps.setBigDecimal(9, transaction.recipient().newBalance());
+                ps.setBoolean(10, transaction.isFraud());
+                ps.setBoolean(11, transaction.isFlaggedFraud());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+            conn.commit();
+            conn.setAutoCommit(true);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

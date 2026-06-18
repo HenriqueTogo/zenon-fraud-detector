@@ -19,9 +19,13 @@ public class TransactionListRepository implements TransactionRepository {
     }
 
     @Override
-    public Transaction save(Transaction transaction) {
+    public void save(Transaction transaction) {
         transactions.add(transaction);
-        return transaction;
+    }
+
+    @Override
+    public void batchSave(List<Transaction> transactionsToBeSaved) {
+        transactions.addAll(transactionsToBeSaved);
     }
 
 }

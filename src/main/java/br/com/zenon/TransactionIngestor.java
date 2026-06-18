@@ -21,7 +21,7 @@ public class TransactionIngestor {
         try (BufferedReader bufferedReader = Files.newBufferedReader(path)) {
             return bufferedReader.lines()
                     .skip(1)
-                    .map(this::toTransaction)
+                    .map(TransactionIngestor::toTransaction)
                     .filter(Optional::isPresent)
                     .map(Optional::get)
                     .limit(n)
@@ -29,7 +29,7 @@ public class TransactionIngestor {
         }
     }
 
-    public Optional<Transaction> toTransaction(String fileLine) {
+    public static Optional<Transaction> toTransaction(String fileLine) {
         String[] fields = fileLine.split(",");
         try {
             return Optional.of(new Transaction(

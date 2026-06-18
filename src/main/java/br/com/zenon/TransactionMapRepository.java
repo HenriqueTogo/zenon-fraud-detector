@@ -1,5 +1,6 @@
 package br.com.zenon;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -16,9 +17,13 @@ public class TransactionMapRepository implements TransactionRepository {
     }
 
     @Override
-    public Transaction save(Transaction transaction) {
+    public void save(Transaction transaction) {
         transactions.put(transaction.origin().name(), transaction);
-        return transaction;
+    }
+
+    @Override
+    public void batchSave(List<Transaction> transactionsToBeSaved) {
+        transactionsToBeSaved.forEach(transaction -> transactions.put(transaction.origin().name(), transaction));
     }
 
 }
