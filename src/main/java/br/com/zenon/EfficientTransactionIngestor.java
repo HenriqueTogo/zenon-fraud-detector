@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -32,7 +34,8 @@ public class EfficientTransactionIngestor {
 
     public void readBatch(String fileName, Consumer<List<Transaction>> transactionConsumer, int n) throws IOException {
         Path path = Path.of("data/" + fileName);
-        try (Stream<String> lines = Files.lines(path).skip(1).limit(n)) {
+        try (ExecutorService executor = Executors.newFixedThreadPool(10);
+                Stream<String> lines = Files.lines(path).skip(1).limit(n)) {
 
             Iterator<String> iterator = lines.iterator();
             ArrayList<String> batchLines = new ArrayList<>();
@@ -40,12 +43,16 @@ public class EfficientTransactionIngestor {
                 String line = iterator.next();
                 batchLines.add(line);
                 if (batchLines.size() == BATCH_SIZE) {
-                    executeBatch(batchLines, transactionConsumer);
+                    IO.println("Processando batch de " + BATCH_SIZE + " transações...");
+                    List<String> currentBatchCopy = List.copyOf(batchLines);
+                    executor.submit(() -> executeBatch(currentBatchCopy, transactionConsumer));
                     batchLines.clear();
                 }
             }
             if (!batchLines.isEmpty()) {
-                executeBatch(batchLines, transactionConsumer);
+                IO.println("Processando batch final de " + batchLines.size() + " transações...");
+                List<String> currentBatchCopy = List.copyOf(batchLines);
+                executor.submit(() -> executeBatch(currentBatchCopy, transactionConsumer));
             }
         }
     }

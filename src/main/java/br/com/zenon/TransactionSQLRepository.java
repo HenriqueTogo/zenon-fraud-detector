@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public class TransactionSQLRepository implements TransactionRepository {
 
-    private final Connection conn;
+    public static final int JDBC_BATCH = 2_500;
 
     private final String INSERT_TRANSACTION =
         """
@@ -26,13 +26,12 @@ public class TransactionSQLRepository implements TransactionRepository {
         where ORIGIN_NAME = ?;
         """;
 
-    public TransactionSQLRepository(Connection conn) {
-        this.conn = conn;
-    }
 
     @Override
     public Optional<Transaction> findTransactionByOriginName(String originName) {
-        try (PreparedStatement ps = conn.prepareStatement(FIND_TRANSACTION_BY_ORIGIN_NAME)) {
+
+        try (Connection conn = DriverManagerFactory.getConnection();
+             PreparedStatement ps = conn.prepareStatement(FIND_TRANSACTION_BY_ORIGIN_NAME)) {
             ps.setString(1, originName);
             ps.executeQuery();
             ResultSet rs = ps.getResultSet();
@@ -67,8 +66,8 @@ public class TransactionSQLRepository implements TransactionRepository {
 
     @Override
     public void save(Transaction transaction) {
-        try {
-            PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION);
+        try (Connection conn = DriverManagerFactory.getConnection();
+             PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION)) {
             ps.setLong(1, transaction.step());
             ps.setString(2, transaction.transactionType().toString());
             ps.setBigDecimal(3, transaction.amount());
@@ -88,9 +87,11 @@ public class TransactionSQLRepository implements TransactionRepository {
 
     @Override
     public void batchSave(List<Transaction> transactions) {
-        try {
+
+        try (Connection conn = DriverManagerFactory.getConnection();
+             PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION)) {
             conn.setAutoCommit(false);
-            PreparedStatement ps = conn.prepareStatement(INSERT_TRANSACTION);
+            int cont = 0;
             for (Transaction transaction : transactions) {
                 ps.setLong(1, transaction.step());
                 ps.setString(2, transaction.transactionType().toString());
@@ -104,9 +105,19 @@ public class TransactionSQLRepository implements TransactionRepository {
                 ps.setBoolean(10, transaction.isFraud());
                 ps.setBoolean(11, transaction.isFlaggedFraud());
                 ps.addBatch();
+                cont++;
+                if (cont == JDBC_BATCH) {
+                    IO.println("Executando batch de " + JDBC_BATCH + " transações... (JDBC)");
+                    ps.executeBatch();
+                    conn.commit();
+                    cont = 0;
+                }
             }
-            ps.executeBatch();
-            conn.commit();
+            if (cont > 0) {
+                IO.println("Executando batch final de " + cont + " transações... (JDBC)");
+                ps.executeBatch();
+                conn.commit();
+            }
             conn.setAutoCommit(true);
         } catch (SQLException e) {
             throw new RuntimeException(e);

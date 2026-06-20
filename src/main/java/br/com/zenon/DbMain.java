@@ -7,7 +7,7 @@ import java.util.List;
 public class DbMain {
     static void main() {
         TransactionIngestor transactionIngestor = new TransactionIngestor("PS_20174392719_1491204439457_log.csv");
-        TransactionSQLRepository transactionSQLRepository = new TransactionSQLRepository(DriverManagerFactory.getConnection());
+        TransactionSQLRepository transactionSQLRepository = new TransactionSQLRepository();
         List<Transaction> theFirstNTransactions;
 
         try {
