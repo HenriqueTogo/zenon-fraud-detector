@@ -9,15 +9,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 public class EfficientTransactionIngestor {
 
     public static final int BATCH_SIZE = 5_000;
-
-    public EfficientTransactionIngestor() {
-    }
+    private final Semaphore dbSemaphore = new Semaphore(100);
 
     public void readAsStream(String fileName, Consumer<Transaction> transactionConsumer, int n) throws IOException {
         Path path = Path.of("data/" + fileName);
@@ -34,7 +33,7 @@ public class EfficientTransactionIngestor {
 
     public void readBatch(String fileName, Consumer<List<Transaction>> transactionConsumer, int n) throws IOException {
         Path path = Path.of("data/" + fileName);
-        try (ExecutorService executor = Executors.newFixedThreadPool(10);
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
                 Stream<String> lines = Files.lines(path).skip(1).limit(n)) {
 
             Iterator<String> iterator = lines.iterator();
@@ -45,14 +44,26 @@ public class EfficientTransactionIngestor {
                 if (batchLines.size() == BATCH_SIZE) {
                     IO.println("Processando batch de " + BATCH_SIZE + " transações...");
                     List<String> currentBatchCopy = List.copyOf(batchLines);
-                    executor.submit(() -> executeBatch(currentBatchCopy, transactionConsumer));
+                    executor.submit(() -> {
+                        try {
+                            executeBatch(currentBatchCopy, transactionConsumer);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
                     batchLines.clear();
                 }
             }
             if (!batchLines.isEmpty()) {
                 IO.println("Processando batch final de " + batchLines.size() + " transações...");
                 List<String> currentBatchCopy = List.copyOf(batchLines);
-                executor.submit(() -> executeBatch(currentBatchCopy, transactionConsumer));
+                executor.submit(() -> {
+                    try {
+                        executeBatch(currentBatchCopy, transactionConsumer);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                });
             }
         }
     }
@@ -63,7 +74,18 @@ public class EfficientTransactionIngestor {
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
-        transactionConsumer.accept(batch);
+
+        try {
+            dbSemaphore.acquire();
+            try {
+                transactionConsumer.accept(batch);
+            } finally {
+                dbSemaphore.release();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
     }
 
 }
