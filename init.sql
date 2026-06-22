@@ -14,11 +14,5 @@ CREATE TABLE IF NOT EXISTS TRANSACTIONS (
     recipient_new_balance DECIMAL(19,4) NOT NULL,
 
     is_fraud BOOLEAN NOT NULL,
-    is_flagged_fraud BOOLEAN NOT NULL,
-
-    INDEX idx_step (step),
-    INDEX idx_transaction_type (transaction_type),
-    INDEX idx_origin_name (origin_name),
-    INDEX idx_recipient_name (recipient_name),
-    INDEX idx_is_fraud (is_fraud)
-);
+    is_flagged_fraud BOOLEAN NOT NULL
+    );
